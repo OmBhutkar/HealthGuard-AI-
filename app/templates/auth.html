@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ 'Create account' if mode == 'signup' else 'Sign in' }} · {{ app_name }}</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("hg-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2314b8a6'/><path d='M7 17h5l2-5 3 9 2-6 1.5 2H25' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/app.css?v={{ asset_v }}">
+  <script>window.ICONS = {{ icons_json }};</script>
+</head>
+<body>
+<div class="auth">
+  <section class="auth-art">
+    <span class="blob b1"></span><span class="blob b2"></span>
+    <a class="brand" href="/login" style="color:#fff;position:relative;z-index:1">
+      <span class="brand-mark" style="background:rgba(255,255,255,.2)">{{ icon('heart-pulse', 22) }}</span>
+      <span><div class="brand-name">HealthGuard AI</div><div class="brand-tag" style="color:rgba(255,255,255,.8)">Home healthcare platform</div></span>
+    </a>
+    <div class="content-a">
+      <h1>Smarter care at home, powered by AI.</h1>
+      <p class="lead">Monitor vitals, catch deterioration early and give every patient a personalised plan — with an assistant that knows your caseload.</p>
+      <div class="feature"><span class="fi">{{ icon('activity', 19) }}</span><div><b>Real-time risk scoring</b><span>Every reading scored 0–100 with clear explanations.</span></div></div>
+      <div class="feature"><span class="fi">{{ icon('brain', 19) }}</span><div><b>ML anomaly &amp; trend detection</b><span>Isolation Forest and regression flag what's changing.</span></div></div>
+      <div class="feature"><span class="fi">{{ icon('sparkles', 19) }}</span><div><b>RAG-grounded AI assistant</b><span>Answers cite clinical guides and your patients' records.</span></div></div>
+    </div>
+    <div class="floating">
+      <div class="row between"><span class="small" style="opacity:.85">Live risk score</span><span class="badge" style="background:rgba(255,255,255,.25);color:#fff">Low</span></div>
+      <div class="fv">12.4<span style="font-size:14px;opacity:.8"> /100</span></div>
+      <svg viewBox="0 0 220 40" width="100%" height="40"><path d="M0 22 L40 22 L52 8 L64 34 L76 18 L90 22 L130 22 L142 6 L154 36 L166 20 L178 22 L220 22" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></svg>
+    </div>
+  </section>
+
+  <section class="auth-form-wrap">
+    <div class="auth-form">
+      <div class="auth-switch">
+        <a href="/login" class="{{ 'active' if mode == 'login' }}">Sign in</a>
+        <a href="/signup" class="{{ 'active' if mode == 'signup' }}">Create account</a>
+      </div>
+
+      {% if mode == 'login' %}
+      <h2>Welcome back 👋</h2>
+      <p class="sub">Sign in to continue caring for your patients.</p>
+      <form id="auth" novalidate>
+        <div class="field"><label for="username">Username or email</label>
+          <div class="input-group">{{ icon('user', 17) }}<input class="input" id="username" name="username" autocomplete="username" required autofocus placeholder="e.g. dr.sharma"></div></div>
+        <div class="field"><label for="password">Password</label>
+          <div class="input-group">{{ icon('lock', 17) }}<input class="input" id="password" name="password" type="password" autocomplete="current-password" required placeholder="Your password">
+            <button type="button" class="btn btn-ghost btn-sm btn-icon" data-reveal style="position:absolute;right:4px;top:5px" aria-label="Show password">{{ icon('eye', 16) }}</button></div></div>
+        <button class="btn btn-primary btn-lg w-full" type="submit">Sign in {{ icon('arrow-right', 17) }}</button>
+      </form>
+      {% else %}
+      <h2>Create your account</h2>
+      <p class="sub">Set up your caregiver workspace in under a minute.</p>
+      <form id="auth" novalidate>
+        <div class="field"><label for="full_name">Full name</label>
+          <div class="input-group">{{ icon('user', 17) }}<input class="input" id="full_name" name="full_name" required autofocus placeholder="Dr. Priya Sharma"></div></div>
+        <div class="form-grid">
+          <div class="field"><label for="username">Username</label><input class="input" id="username" name="username" required autocomplete="username" placeholder="priya.s"></div>
+          <div class="field"><label for="role">Role</label><select class="select" id="role" name="role">{% for r in roles %}<option>{{ r }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="field"><label for="email">Email</label>
+          <div class="input-group">{{ icon('mail', 17) }}<input class="input" id="email" name="email" type="email" required autocomplete="email" placeholder="priya@clinic.in"></div></div>
+        <div class="field"><label for="password">Password</label>
+          <div class="input-group">{{ icon('lock', 17) }}<input class="input" id="password" name="password" type="password" required autocomplete="new-password" placeholder="At least 8 characters">
+            <button type="button" class="btn btn-ghost btn-sm btn-icon" data-reveal style="position:absolute;right:4px;top:5px" aria-label="Show password">{{ icon('eye', 16) }}</button></div>
+          <div class="pw-meter"><i></i><i></i><i></i><i></i></div></div>
+        <button class="btn btn-primary btn-lg w-full" type="submit">Create account {{ icon('arrow-right', 17) }}</button>
+      </form>
+      {% endif %}
+      <p class="small muted row" style="justify-content:center;margin-top:22px;gap:6px">{{ icon('shield-check', 14) }} Passwords are hashed with bcrypt. Your data stays on this server.</p>
+    </div>
+  </section>
+</div>
+<div class="toasts"></div>
+<script src="/static/js/app.js?v={{ asset_v }}"></script>
+<script>
+(() => {
+  const mode = "{{ mode }}", form = document.getElementById("auth");
+  document.querySelectorAll("[data-reveal]").forEach((b) => b.addEventListener("click", () => {
+    const i = b.parentElement.querySelector("input"); i.type = i.type === "password" ? "text" : "password";
+  }));
+  const pw = document.getElementById("password"), meter = document.querySelectorAll(".pw-meter i");
+  if (meter.length) pw.addEventListener("input", () => {
+    const v = pw.value; let s = 0;
+    if (v.length >= 8) s++; if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++; if (/\d/.test(v)) s++; if (/[^A-Za-z0-9]/.test(v) || v.length >= 14) s++;
+    const col = ["#ef4444", "#f59e0b", "#06b6d4", "#10b981"][s - 1] || "";
+    meter.forEach((m, i) => (m.style.background = i < s ? col : ""));
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    form.querySelectorAll(".invalid").forEach((x) => x.classList.remove("invalid"));
+    const data = HG.formData(form); const btn = form.querySelector("[type=submit]");
+    const missing = [...form.querySelectorAll("[required]")].filter((x) => !x.value.trim());
+    if (missing.length) { missing.forEach((x) => x.classList.add("invalid")); missing[0].focus(); HG.toast("Please fill in all fields.", "warn"); return; }
+    HG.busy(btn, async () => {
+      try {
+        await HG.api(`/api/auth/${mode}`, { method: "POST", body: data });
+        const next = new URLSearchParams(location.search).get("next");
+        HG.flashNext(mode === "signup" ? "Your account is ready. Start by adding your first patient." : "Signed in successfully.", "success", mode === "signup" ? "Welcome to HealthGuard AI" : "Welcome back");
+        location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+      } catch (err) {
+        HG.toast(err.message, "error", mode === "signup" ? "Couldn't create account" : "Sign-in failed");
+        if (mode === "login") { pw.classList.add("invalid"); pw.select(); }
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

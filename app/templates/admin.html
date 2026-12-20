@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block crumb %}Administration{% endblock %}
+{% block content %}
+<div class="page-head fade-in">
+  <div><h1>Admin console</h1><p>System-wide view of every caregiver, patient and record.</p></div>
+  <div class="actions">
+    <a class="btn" href="/api/export/users.xlsx">{{ icon('users', 17) }} Users .xlsx</a>
+    <a class="btn btn-primary" href="/api/export/all.xlsx">{{ icon('download', 17) }} Export everything</a>
+  </div>
+</div>
+
+<div class="stack fade-in">
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+    {% for tone, ic, key, label in [('teal','users','users','Users'),('indigo','user','patients','Patients'),('cyan','activity','health_logs','Health logs'),('amber','zap','interventions','Interventions'),('green','clipboard','care_plans','Care plans')] %}
+    <div class="card stat hover tone-{{ tone }}">
+      <div class="top"><span class="bubble">{{ icon(ic, 21) }}</span></div>
+      <div><div class="value" data-count="{{ key }}">—</div><div class="label">{{ label }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+  <div id="unassigned"></div>
+
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('users', 18) }} Registered users</h3><span class="sub" id="u-count"></span></div>
+    <div class="table-wrap mt-s"><table class="table">
+      <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Patients</th><th>Joined</th><th>Last login</th><th></th></tr></thead>
+      <tbody id="u-rows"></tbody></table></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('download', 18) }} Data exports</h3><span class="sub">Excel workbooks</span></div>
+    <div class="card-body row wrap">
+      {% for key, label in [('users','Users'),('patients','Patients'),('health_logs','Health logs'),('interventions','Interventions'),('care_plans','Care plans'),('all','Everything')] %}
+      <a class="btn btn-sm" href="/api/export/{{ key }}.xlsx">{{ icon('download', 15) }} {{ label }}</a>
+      {% endfor %}
+      <a class="btn btn-sm" href="/api/reports/summary.pdf" target="_blank">{{ icon('printer', 15) }} Summary PDF</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/admin.js?v={{ asset_v }}"></script>{% endblock %}

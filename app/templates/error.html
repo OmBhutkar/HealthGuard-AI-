@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ status }} · {{ app_name }}</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("hg-theme") || "light";</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Plus+Jakarta+Sans:wght@800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/app.css?v={{ asset_v }}">
+</head>
+<body style="display:grid;place-items:center;padding:24px">
+  <div class="card card-pad fade-in" style="max-width:460px;text-align:center;padding:40px">
+    <div class="empty" style="padding:0">
+      <div class="art">{{ icon('heart-pulse', 32) }}</div>
+      <h1 style="font-size:56px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent">{{ status }}</h1>
+      <p style="font-size:15px;margin:10px auto 22px">{{ message }}</p>
+      <a class="btn btn-primary" href="/">{{ icon('home', 17) }} Back to dashboard</a>
+    </div>
+  </div>
+</body>
+</html>

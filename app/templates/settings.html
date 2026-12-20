@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block crumb %}Account{% endblock %}
+{% block content %}
+<div class="page-head fade-in"><div><h1>Settings</h1><p>Manage your profile, security and preferences.</p></div></div>
+
+<div class="grid g-2 fade-in">
+  <div class="stack">
+    <div class="card card-pad">
+      <div class="profile-hero">
+        <span id="s-av"></span>
+        <div class="meta">
+          <h2>{{ user.full_name }}</h2>
+          <div class="row wrap mt-s"><span class="badge badge-brand">{{ user.role }}</span>{% if user.is_admin %}<span class="badge badge-accent">{{ icon('shield', 12) }} Super admin</span>{% endif %}</div>
+          <div class="info-row">
+            <span>{{ icon('user', 15) }} @{{ user.username }}</span>
+            {% if user.email %}<span>{{ icon('mail', 15) }} {{ user.email }}</span>{% endif %}
+            <span class="mono tiny">{{ user.user_id }}</span>
+            {% if user.created_at %}<span>{{ icon('calendar', 15) }} Member since {{ user.created_at[:10] }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+      {% if user.is_admin %}
+      <div class="alert alert-info mt">{{ icon('info', 17) }}<div>The built-in administrator is configured in the <b>.env</b> file (<code>ADMIN_USERNAME</code>, <code>ADMIN_PASSWORD</code>). Profile and password changes are disabled here.</div></div>
+      {% endif %}
+      <hr class="divider">
+      <form id="profile-form" novalidate>
+        <fieldset {{ 'disabled' if user.is_admin }} style="border:0;padding:0;margin:0" class="stack">
+          <div class="form-grid">
+            <div class="field"><label>Full name</label><input class="input" name="full_name" value="{{ user.full_name }}" required></div>
+            <div class="field"><label>Email</label><input class="input" name="email" type="email" value="{{ user.email }}" required></div>
+          </div>
+          <div class="row" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">{{ icon('check', 17) }} Save profile</button></div>
+        </fieldset>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('lock', 18) }} Change password</h3></div>
+      <div class="card-body">
+        <form id="pw-form" novalidate>
+          <fieldset {{ 'disabled' if user.is_admin }} style="border:0;padding:0;margin:0" class="stack">
+            <div class="field"><label>Current password</label><input class="input" name="current_password" type="password" autocomplete="current-password" required></div>
+            <div class="form-grid">
+              <div class="field"><label>New password</label><input class="input" name="new_password" type="password" autocomplete="new-password" required placeholder="At least 8 characters"></div>
+              <div class="field"><label>Confirm new password</label><input class="input" name="confirm" type="password" autocomplete="new-password" required></div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn btn-dark" type="submit">{{ icon('shield-check', 17) }} Update password</button></div>
+          </fieldset>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('sun', 18) }} Appearance</h3></div>
+      <div class="card-body">
+        <div class="grid g-2" style="gap:12px">
+          <button class="card card-pad hover" data-set-theme="light" style="cursor:pointer;text-align:left;font:inherit;color:inherit">
+            <div class="row between"><span class="bold">{{ icon('sun', 18) }}</span><span class="badge badge-brand plain hidden" data-theme-active="light">Active</span></div>
+            <div class="bold mt-s">Light</div><div class="small muted">Bright, clinical and crisp</div></button>
+          <button class="card card-pad hover" data-set-theme="dark" style="cursor:pointer;text-align:left;font:inherit;color:inherit">
+            <div class="row between"><span class="bold">{{ icon('moon', 18) }}</span><span class="badge badge-brand plain hidden" data-theme-active="dark">Active</span></div>
+            <div class="bold mt-s">Dark</div><div class="small muted">Easy on the eyes at night</div></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('sparkles', 18) }} AI &amp; system</h3></div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt>{{ icon('brain', 15) }} AI status</dt><dd>{% if ai_enabled %}<span class="badge badge-low">Connected</span>{% else %}<span class="badge badge-high">Offline — set GROQ_API_KEY</span>{% endif %}</dd>
+          <dt>{{ icon('sparkles', 15) }} Language model</dt><dd class="mono small">{{ model }}</dd>
+          <dt>{{ icon('search', 15) }} Semantic search</dt><dd id="sys-semantic"><span class="skeleton" style="display:inline-block;width:80px;height:20px"></span></dd>
+          <dt>{{ icon('book', 15) }} Knowledge base</dt><dd id="sys-kb"><span class="skeleton" style="display:inline-block;width:80px;height:20px"></span></dd>
+          <dt>{{ icon('database', 15) }} Storage</dt><dd>ChromaDB <span class="muted small">(data/chroma)</span></dd>
+          <dt>{{ icon('info', 15) }} Version</dt><dd>{{ version }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('command', 18) }} Keyboard shortcuts</h3></div>
+      <div class="card-body"><div class="list">
+        <div class="list-item"><div class="grow"><div class="t">Open command palette</div><div class="s">Search patients and jump to any page</div></div><span class="kbd">Ctrl K</span></div>
+        <div class="list-item"><div class="grow"><div class="t">Quick search</div><div class="s">From anywhere outside a text field</div></div><span class="kbd">/</span></div>
+        <div class="list-item"><div class="grow"><div class="t">Close dialogs</div><div class="s">Modals, palette and pickers</div></div><span class="kbd">Esc</span></div>
+      </div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/settings.js?v={{ asset_v }}"></script>{% endblock %}

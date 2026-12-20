@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block crumb %}Care team{% endblock %}
+{% block content %}
+<div class="page-head fade-in">
+  <div><h1>Patients</h1><p>Search with plain language — try “elderly diabetic in Pune” or “on metformin”.</p></div>
+  <div class="actions">
+    <button class="btn" data-open="import-modal">{{ icon('upload', 17) }} Import</button>
+    <a class="btn" href="/api/export/patients.xlsx">{{ icon('download', 17) }} Export</a>
+    <button class="btn btn-primary" id="add-btn">{{ icon('user-plus', 17) }} Add patient</button>
+  </div>
+</div>
+
+<div class="card fade-in">
+  <div class="card-body" style="padding-bottom:16px">
+    <div class="row wrap" style="gap:12px">
+      <div class="input-group" style="flex:1;min-width:260px">{{ icon('search', 17) }}<input class="input" id="q" placeholder="Search name, ID, phone, condition, medication, city…" autocomplete="off"><span class="suffix" id="mode"></span></div>
+      <div class="tabs" id="risk-filter">
+        <button class="tab active" data-risk="">All</button>
+        <button class="tab" data-risk="High">High</button>
+        <button class="tab" data-risk="Moderate">Moderate</button>
+        <button class="tab" data-risk="Low">Low</button>
+        <button class="tab" data-risk="None">No data</button>
+      </div>
+      <select class="select" id="sort" style="width:auto">
+        <option value="name">Sort: Name</option><option value="risk">Sort: Highest risk</option>
+        <option value="score">Sort: Lowest health score</option><option value="recent">Sort: Recently monitored</option><option value="age">Sort: Oldest first</option>
+      </select>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Patient</th><th>Conditions</th><th>Health score</th><th>Latest risk</th><th>Last reading</th>{% if user.is_admin %}<th>Caregiver</th>{% endif %}<th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="pager"><span class="small muted" id="count"></span><div class="pages" id="pages"></div></div>
+</div>
+
+<!-- Add / edit patient -->
+<dialog class="modal" id="patient-modal">
+  <form id="patient-form" novalidate style="display:contents">
+    <div class="modal-head"><div class="bubble">{{ icon('user-plus', 20) }}</div><div><h3 id="pm-title">Add patient</h3><p>Only name and age are required. You can edit details any time.</p></div>
+      <button type="button" class="btn btn-ghost btn-icon close" data-close aria-label="Close">{{ icon('x', 18) }}</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field span-2"><label>Full name *</label><input class="input" name="full_name" required placeholder="e.g. Asha Patil"></div>
+        <div class="field"><label>Age *</label><input class="input" name="age" type="number" min="0" max="125" required placeholder="72"></div>
+        <div class="field"><label>Gender</label><select class="select" name="gender"><option value="">Select…</option><option>Female</option><option>Male</option><option>Other</option></select></div>
+        <div class="field"><label>Phone</label><input class="input" name="contact" placeholder="+91 98765 43210"></div>
+        <div class="field"><label>Emergency contact</label><input class="input" name="emergency_contact" placeholder="Name & phone"></div>
+        <div class="field span-2"><label>Address</label><input class="input" name="address" placeholder="Area, City, State"></div>
+        <div class="field span-2"><label>Conditions</label><textarea class="textarea" name="conditions" rows="2" placeholder="Comma-separated, e.g. Type 2 Diabetes, Hypertension"></textarea></div>
+        <div class="field span-2"><label>Medications</label><textarea class="textarea" name="medications" rows="2" placeholder="e.g. Metformin 500mg twice daily, Amlodipine 5mg"></textarea></div>
+        {% if user.is_admin %}<div class="field span-2"><label>Assigned caregiver</label><select class="select" name="caregiver_id" id="cg-select"></select></div>{% endif %}
+      </div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit">{{ icon('check', 17) }} Save patient</button></div>
+  </form>
+</dialog>
+
+<!-- Import -->
+<dialog class="modal wide" id="import-modal">
+  <div class="modal-head"><div class="bubble">{{ icon('upload', 20) }}</div><div><h3>Import patients</h3><p>Any Excel or CSV layout works — columns are detected automatically and you can adjust them before importing.</p></div>
+    <button class="btn btn-ghost btn-icon close" data-close aria-label="Close">{{ icon('x', 18) }}</button></div>
+  <div class="modal-body">
+    <div class="steps"><div class="step on" data-step="1"><b>1</b>Upload</div><span class="step-sep"></span><div class="step" data-step="2"><b>2</b>Review columns</div><span class="step-sep"></span><div class="step" data-step="3"><b>3</b>Done</div></div>
+
+    <section id="imp-s1">
+      <label class="drop" id="drop"><input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv,.tsv,.txt" hidden>
+        <span class="art">{{ icon('file-text', 26) }}</span>
+        <span class="bold">Drop a spreadsheet here or click to browse</span>
+        <span class="small muted">Excel (.xlsx, .xls) or CSV/TSV · up to 15 MB · any column names</span>
+      </label>
+      <div class="grid g-3 mt" style="gap:12px">
+        <div class="source" style="display:block"><b class="small">{{ icon('wand', 14) }} Smart column detection</b><div class="tiny muted mt-s">“Mobile No.”, “Patient Name”, “DOB”, “Diagnosis”, “BP”… are recognised. AI maps unusual headers.</div></div>
+        <div class="source" style="display:block"><b class="small">{{ icon('activity', 14) }} Vitals become readings</b><div class="tiny muted mt-s">HR, BP “120/80”, °F/°C, SpO₂, glucose (mg/dL or mmol/L) are imported and risk-scored.</div></div>
+        <div class="source" style="display:block"><b class="small">{{ icon('shield-check', 14) }} No duplicates</b><div class="tiny muted mt-s">Same name + phone is matched to the existing patient; blanks are filled in, readings added.</div></div>
+      </div>
+      <label class="switch mt"><input type="checkbox" id="use-ai" checked {{ 'disabled' if not ai_enabled }}><span class="track"></span>Use AI to map unrecognised columns</label>
+    </section>
+
+    <section id="imp-s2" class="hidden">
+      <div class="file-chip"><span class="fi">{{ icon('file-text', 20) }}</span><div style="flex:1;min-width:0"><div class="bold" id="imp-name"></div><div class="tiny muted" id="imp-meta"></div></div>
+        <select class="select hidden" id="imp-sheet" style="width:auto;height:36px"></select>
+        <button class="btn btn-ghost btn-sm" id="imp-change">{{ icon('refresh', 14) }} Change file</button></div>
+      <div id="imp-alert" class="mt-s"></div>
+      <div class="row between mt"><h4 style="font-size:14px">Patient details</h4><span class="tiny muted">Only a name column is required</span></div>
+      <div class="map-grid mt-s" id="map-patient"></div>
+      <div class="row between mt"><h4 style="font-size:14px">Vital signs <span class="muted" style="font-weight:500">(optional — rows with 2+ vitals become readings)</span></h4></div>
+      <div class="map-grid mt-s" id="map-vitals"></div>
+      <div class="row between mt"><h4 style="font-size:14px">Preview of how rows will import</h4><span class="tiny muted" id="imp-unmapped"></span></div>
+      <div class="table-wrap mt-s card" style="box-shadow:none"><table class="table"><thead><tr><th>Name</th><th>Age</th><th>Gender</th><th>Phone</th><th>Address</th><th>Conditions</th><th>Vitals</th></tr></thead><tbody id="imp-preview"></tbody></table></div>
+      {% if user.is_admin %}<div class="field mt" id="imp-cg-wrap"><label>Assign imported patients to</label><select class="select" id="imp-cg"></select></div>{% endif %}
+    </section>
+
+    <section id="imp-s3" class="hidden"></section>
+  </div>
+  <div class="modal-foot"><a class="btn btn-ghost" href="/api/patients/import/template">{{ icon('download', 16) }} Example template</a><span style="flex:1"></span>
+    <button class="btn btn-ghost" data-close id="imp-cancel">Cancel</button><button class="btn btn-primary hidden" id="do-import">{{ icon('upload', 16) }} Import</button></div>
+</dialog>
+{% endblock %}
+{% block scripts %}<script>window.IS_ADMIN = {{ 'true' if user.is_admin else 'false' }};</script><script src="/static/js/pages/patients.js?v={{ asset_v }}"></script>{% endblock %}

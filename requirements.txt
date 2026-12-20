@@ -1,0 +1,16 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+jinja2>=3.1
+python-multipart>=0.0.9
+itsdangerous>=2.1
+python-dotenv>=1.0
+chromadb>=1.0
+tokenizers<1.0          # chromadb's ONNX embedder needs the pre-1.0 tokenizers API
+groq>=0.11
+pandas>=2.2
+openpyxl>=3.1
+numpy>=1.26
+scikit-learn>=1.5
+bcrypt>=4.1
+reportlab>=4.2
+pypdf>=4.0

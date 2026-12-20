@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block crumb %}<a href="/patients" class="muted">Patients</a> / {{ patient.patient_id }}{% endblock %}
+{% block content %}
+<div class="stack fade-in">
+  <div class="card card-pad" style="overflow:hidden">
+    <div class="profile-hero">
+      <span id="pav"></span>
+      <div class="meta">
+        <div class="row wrap"><h2>{{ patient.full_name }}</h2><span id="risk-badge"></span></div>
+        <div class="info-row">
+          <span>{{ icon('user', 15) }} {{ patient.age or '—' }} yrs · {{ patient.gender or '—' }}</span>
+          {% if patient.contact %}<span>{{ icon('phone', 15) }} {{ patient.contact }}</span>{% endif %}
+          {% if patient.address %}<span>{{ icon('map-pin', 15) }} {{ patient.address }}</span>{% endif %}
+          <span class="mono tiny">{{ patient.patient_id }}</span>
+        </div>
+        <div class="row wrap mt-s" style="gap:6px">{% for c in (patient.conditions or '').split(',') if c.strip() %}<span class="badge badge-accent plain">{{ c.strip() }}</span>{% endfor %}</div>
+      </div>
+      <div id="ring"></div>
+    </div>
+    <hr class="divider">
+    <div class="row wrap" style="gap:8px">
+      <a class="btn btn-primary" href="/monitoring?patient={{ patient.patient_id|urlencode }}">{{ icon('activity', 17) }} Log vitals</a>
+      <a class="btn" href="/care-plans?patient={{ patient.patient_id|urlencode }}">{{ icon('clipboard', 17) }} Care plan</a>
+      <a class="btn" href="/assistant?patient={{ patient.patient_id|urlencode }}">{{ icon('sparkles', 17) }} Ask AI about {{ patient.full_name.split(' ')[0] }}</a>
+      <a class="btn" href="/api/reports/patient/{{ patient.patient_id|urlencode }}.pdf" target="_blank">{{ icon('printer', 17) }} PDF report</a>
+      <span style="flex:1"></span>
+      <a class="btn btn-ghost" href="/patients">{{ icon('arrow-left', 17) }} All patients</a>
+    </div>
+  </div>
+
+  <div class="tabs" id="ptabs">
+    <button class="tab active" data-tab="overview">{{ icon('layout-dashboard', 16) }} Overview</button>
+    <button class="tab" data-tab="readings">{{ icon('list', 16) }} Readings <span class="count" id="n-logs">0</span></button>
+    <button class="tab" data-tab="plan">{{ icon('clipboard', 16) }} Care plan</button>
+    <button class="tab" data-tab="interventions">{{ icon('zap', 16) }} Interventions <span class="count" id="n-iv">0</span></button>
+    <button class="tab" data-tab="insights">{{ icon('sparkles', 16) }} AI insights</button>
+  </div>
+
+  <section class="tab-panel active" data-panel="overview">
+    <div class="grid g-main">
+      <div class="card">
+        <div class="card-head"><h3>{{ icon('activity', 18) }} Vital trends</h3>
+          <select class="select" id="metric" style="width:auto;height:36px">
+            <option value="heart_rate">Heart rate</option><option value="blood_pressure">Blood pressure</option><option value="oxygen_saturation">SpO₂</option>
+            <option value="temperature">Temperature</option><option value="glucose_level">Glucose</option><option value="weight">Weight</option><option value="risk_score">Risk score</option>
+          </select></div>
+        <div class="card-body"><div class="chart-box lg" id="vchart-box"><canvas id="vchart"></canvas></div><p class="tiny muted mt-s">Shaded band = normal range · red points = ML-flagged anomalies</p></div>
+      </div>
+      <div class="stack">
+        <div class="card"><div class="card-head"><h3>{{ icon('heart-pulse', 18) }} Latest reading</h3><span class="sub" id="latest-ts"></span></div>
+          <div class="card-body"><div class="grid g-2" style="gap:10px" id="latest"></div></div></div>
+        <div class="card"><div class="card-head"><h3>{{ icon('trending-up', 18) }} Trend analysis</h3><span class="sub">linear regression</span></div>
+          <div class="card-body"><div class="list" id="trends"></div></div></div>
+      </div>
+    </div>
+    <div class="card mt"><div class="card-head"><h3>{{ icon('user', 18) }} Profile</h3><button class="btn btn-ghost btn-sm" onclick="location.href='/patients'">{{ icon('edit', 15) }} Edit in Patients</button></div>
+      <div class="card-body"><dl class="kv">
+        <dt>{{ icon('pill', 15) }} Medications</dt><dd>{{ patient.medications or '—' }}</dd>
+        <dt>{{ icon('stethoscope', 15) }} Conditions</dt><dd>{{ patient.conditions or '—' }}</dd>
+        <dt>{{ icon('phone', 15) }} Emergency</dt><dd>{{ patient.emergency_contact or '—' }}</dd>
+        <dt>{{ icon('calendar', 15) }} Registered</dt><dd>{{ (patient.registered_at or '')[:10] or '—' }}</dd>
+      </dl></div></div>
+  </section>
+
+  <section class="tab-panel" data-panel="readings">
+    <div class="card"><div class="table-wrap"><table class="table">
+      <thead><tr><th>Date</th><th>HR</th><th>BP</th><th>Temp</th><th>SpO₂</th><th>Glucose</th><th>Pain</th><th>Risk</th><th>Notes</th><th></th></tr></thead>
+      <tbody id="log-rows"></tbody></table></div></div>
+  </section>
+
+  <section class="tab-panel" data-panel="plan"><div id="plan"></div></section>
+  <section class="tab-panel" data-panel="interventions"><div class="card card-pad"><div class="timeline" id="ivs"></div></div></section>
+
+  <section class="tab-panel" data-panel="insights">
+    <div class="grid g-2">
+      <div class="ai-box"><div class="row between"><span class="ai-label">{{ icon('brain', 14) }} Health summary</span><button class="btn btn-soft btn-sm" data-ai="summary">{{ icon('sparkles', 15) }} Generate</button></div>
+        <div class="md" id="ai-summary"><p class="muted">A narrative of current status, trends and focus areas, written from all logged readings.</p></div></div>
+      <div class="ai-box"><div class="row between"><span class="ai-label">{{ icon('clock', 14) }} Medication schedule</span><button class="btn btn-soft btn-sm" data-ai="schedule">{{ icon('sparkles', 15) }} Generate</button></div>
+        <div class="md" id="ai-schedule"><p class="muted">A daily reminder timetable built from the medications listed on the profile.</p></div></div>
+    </div>
+    <div class="ai-box mt"><div class="row between wrap"><span class="ai-label">{{ icon('pill', 14) }} Medication safety review</span>
+        <div class="row"><input class="input" id="extra-meds" placeholder="Add an OTC drug to check, e.g. Ibuprofen" style="height:36px;width:300px;max-width:100%"><button class="btn btn-soft btn-sm" data-ai="review">{{ icon('shield-check', 15) }} Review</button></div></div>
+      <div id="ai-review"><p class="muted small">Checks drug–drug interactions and drug–condition cautions, and lists what to monitor.</p></div></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script>window.PID = {{ patient.patient_id|tojson }};</script><script src="/static/js/pages/patient_detail.js?v={{ asset_v }}"></script>{% endblock %}

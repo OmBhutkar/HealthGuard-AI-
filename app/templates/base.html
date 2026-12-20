@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · {{ app_name }}</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("hg-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2314b8a6'/><stop offset='1' stop-color='%236366f1'/></linearGradient></defs><rect width='32' height='32' rx='9' fill='url(%23g)'/><path d='M7 17h5l2-5 3 9 2-6 1.5 2H25' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/app.css?v={{ asset_v }}">
+  <script>window.ICONS = {{ icons_json }}; window.HG_USER = {{ user|tojson }}; window.HG_AI = {{ 'true' if ai_enabled else 'false' }};</script>
+  {% block head %}{% endblock %}
+</head>
+<body data-emg="{{ emergency_number }}">
+<div class="app">
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="/">
+      <span class="brand-mark">{{ icon('heart-pulse', 22) }}</span>
+      <span><div class="brand-name">HealthGuard <span>AI</span></div><div class="brand-tag">Home healthcare platform</div></span>
+    </a>
+
+    <div class="nav-label">Workspace</div>
+    <nav class="nav">
+      {% for key, label, href, ic in nav %}
+        <a href="{{ href }}" class="{{ 'active' if active == key }}">{{ icon(ic, 19) }}<span>{{ label }}</span>{% if key == 'assistant' %}<span class="nav-badge">AI</span>{% endif %}</a>
+      {% endfor %}
+    </nav>
+
+    <div class="nav-label">Account</div>
+    <nav class="nav">
+      {% if user.is_admin %}<a href="/admin" class="{{ 'active' if active == 'admin' }}">{{ icon('shield', 19) }}<span>Admin console</span></a>{% endif %}
+      <a href="/settings" class="{{ 'active' if active == 'settings' }}">{{ icon('settings', 19) }}<span>Settings</span></a>
+    </nav>
+
+    <div class="sidebar-card">
+      <h4>Need a second opinion?</h4>
+      <p>HealthBot answers with your patients' data and clinical guides.</p>
+      <a class="btn btn-sm" href="/assistant">{{ icon('sparkles', 15) }} Ask HealthBot</a>
+    </div>
+
+    <div class="user-chip">
+      <span class="avatar round" id="me-avatar"></span>
+      <div class="meta"><div class="name">{{ user.full_name }}</div><div class="role">{{ user.role }}</div></div>
+      <button class="btn btn-ghost btn-icon btn-sm" data-action="logout" title="Sign out" aria-label="Sign out">{{ icon('log-out', 17) }}</button>
+    </div>
+  </aside>
+  <div class="overlay"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-action="menu" aria-label="Open menu">{{ icon('menu', 19) }}</button>
+      <div class="crumbs"><small>{% block crumb %}HealthGuard AI{% endblock %}</small><strong>{{ title }}</strong></div>
+      <div class="spacer"></div>
+      <button class="search-trigger" data-action="palette">{{ icon('search', 17) }}<span class="lbl">Search patients, pages…</span><span class="kbd">Ctrl K</span></button>
+      <span class="ai-pill {{ '' if ai_enabled else 'off' }}" title="{{ 'Groq AI connected' if ai_enabled else 'Set GROQ_API_KEY to enable AI' }}"><span class="pulse"></span>{{ 'AI online' if ai_enabled else 'AI offline' }}</span>
+      <button class="icon-btn" data-action="theme" aria-label="Toggle theme"><span data-theme-icon></span></button>
+      <a class="icon-btn" href="/monitoring" title="Log vitals" aria-label="Log vitals">{{ icon('plus', 19) }}</a>
+    </header>
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<div class="toasts" aria-live="polite"></div>
+<script src="/static/vendor/chart.umd.min.js?v={{ asset_v }}"></script>
+<script src="/static/js/app.js?v={{ asset_v }}"></script>
+<script>document.getElementById("me-avatar").outerHTML = HG.avatar(HG_USER.full_name, "round");</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

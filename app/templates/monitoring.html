@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block crumb %}Remote monitoring{% endblock %}
+{% block content %}
+<div class="page-head fade-in">
+  <div><h1>Log vital signs</h1><p>Risk is scored live as you type. Speak or paste a note and AI fills the form for you.</p></div>
+</div>
+
+<div class="grid g-side fade-in">
+  <div class="stack">
+    <div class="card card-pad">
+      <div class="label" style="margin-bottom:8px">{{ icon('user', 15) }} Patient</div>
+      <div id="picker"></div>
+    </div>
+
+    <div class="card glow">
+      <div class="card-head"><h3>{{ icon('wand', 18) }} Smart entry</h3><span class="sub">AI extracts vitals from speech or text</span></div>
+      <div class="card-body">
+        <div class="composer-box">
+          <textarea id="note-text" rows="1" placeholder='e.g. "BP 150 over 95, pulse 88, temp 101 F, sugar 7.2 mmol, sats 94, mild headache"'></textarea>
+          <button class="btn btn-ghost btn-icon" id="mic" title="Record a voice note" {{ 'disabled' if not ai_enabled }}>{{ icon('mic', 18) }}</button>
+          <button class="btn btn-primary btn-sm" id="extract" {{ 'disabled' if not ai_enabled }}>{{ icon('sparkles', 15) }} Fill form</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g-3" id="vitals" style="gap:14px"></div>
+
+    <div class="card card-pad">
+      <div class="form-grid">
+        <div class="field"><label>{{ icon('zap', 15) }} Pain level <b id="pain-val" style="margin-left:auto;color:var(--text)">0</b></label>
+          <input type="range" id="pain_level" min="0" max="10" step="1" value="0"><div class="row between tiny muted"><span>None</span><span>Moderate</span><span>Worst</span></div></div>
+        <div class="field"><label>{{ icon('file-text', 15) }} Notes</label><textarea class="textarea" id="notes" rows="2" placeholder="Symptoms, observations, medication given…" style="min-height:64px"></textarea></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack" style="position:sticky;top:calc(var(--topbar-h) + 12px);align-self:start">
+    <div class="card card-pad" style="text-align:center">
+      <div class="label" style="justify-content:center">Live risk assessment</div>
+      <div class="gauge mt-s" id="gauge">
+        <svg viewBox="0 0 220 130">
+          <defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#10b981"/><stop offset=".5" stop-color="#f59e0b"/><stop offset="1" stop-color="#ef4444"/></linearGradient></defs>
+          <path class="g-track" d="M20 110 A90 90 0 0 1 200 110" stroke-width="16" fill="none" stroke-linecap="round"/>
+          <path d="M20 110 A90 90 0 0 1 200 110" stroke="url(#gg)" stroke-width="16" fill="none" stroke-linecap="round" opacity=".18"/>
+          <path class="g-val" id="g-val" d="M20 110 A90 90 0 0 1 200 110" stroke-width="16" fill="none" stroke-linecap="round" stroke="#10b981" stroke-dasharray="283" stroke-dashoffset="283"/>
+          <g class="g-needle" id="g-needle" style="transform:rotate(-90deg)"><line x1="110" y1="110" x2="110" y2="38" stroke="var(--text)" stroke-width="3" stroke-linecap="round"/><circle cx="110" cy="110" r="7" fill="var(--text)"/></g>
+        </svg>
+        <div class="g-center"><div class="g-num" id="g-num">0</div></div>
+      </div>
+      <div id="g-label" class="mt-s"></div>
+      <div class="list mt" id="triggers" style="text-align:left"></div>
+    </div>
+    <div class="card card-pad">
+      <label class="switch"><input type="checkbox" id="trigger"><span class="track"></span>Create AI intervention plan</label>
+      <p class="tiny muted mt-s" id="trigger-hint">Recommended automatically for moderate or high risk.</p>
+      <button class="btn btn-primary btn-lg w-full mt-s" id="save">{{ icon('check', 18) }} Save reading</button>
+    </div>
+  </div>
+</div>
+
+<dialog class="modal" id="result-modal">
+  <div class="modal-head"><div class="bubble" id="r-bubble">{{ icon('check-circle', 20) }}</div><div><h3 id="r-title">Reading saved</h3><p id="r-sub"></p></div>
+    <button class="btn btn-ghost btn-icon close" data-close>{{ icon('x', 18) }}</button></div>
+  <div class="modal-body" id="r-body"></div>
+  <div class="modal-foot" id="r-foot"></div>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/monitoring.js?v={{ asset_v }}"></script>{% endblock %}

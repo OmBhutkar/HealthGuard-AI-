@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block crumb %}AI workspace{% endblock %}
+{% block content %}
+<div class="chat-shell fade-in" style="margin-top:12px">
+  <div class="card chat-card">
+    <div class="chat-head">
+      <span class="brand-mark" style="width:38px;height:38px;border-radius:12px">{{ icon('sparkles', 18) }}</span>
+      <div><div class="bold">HealthBot</div><div class="tiny muted" id="ctx-label">General home-care assistant</div></div>
+      <span style="flex:1"></span>
+      <span class="badge badge-accent plain" id="kb-badge">{{ icon('book', 12) }} RAG on</span>
+      <button class="btn btn-ghost btn-sm" id="clear">{{ icon('refresh', 15) }} New chat</button>
+    </div>
+    <div class="chat-log" id="log"></div>
+    <div class="composer">
+      <div class="composer-box">
+        <textarea id="input" rows="1" placeholder="Ask about a patient, a reading, medications, warning signs…" {{ 'disabled' if not ai_enabled }}></textarea>
+        <button class="btn btn-ghost btn-icon" id="mic" title="Voice input" {{ 'disabled' if not ai_enabled }}>{{ icon('mic', 18) }}</button>
+        <button class="btn btn-primary btn-icon" id="send" title="Send" {{ 'disabled' if not ai_enabled }}>{{ icon('send', 17) }}</button>
+      </div>
+      <div class="tiny muted mt-s" style="text-align:center">HealthBot can make mistakes. For emergencies call {{ emergency_number }}. Enter to send · Shift+Enter for a new line.</div>
+    </div>
+  </div>
+
+  <div class="stack" style="min-height:0;overflow-y:auto">
+    <div class="tabs" id="side-tabs" style="align-self:flex-start">
+      <button class="tab active" data-tab="ctx">{{ icon('user', 15) }} Context</button>
+      <button class="tab" data-tab="triage">{{ icon('siren', 15) }} Triage</button>
+      <button class="tab" data-tab="kb">{{ icon('book', 15) }} Knowledge</button>
+    </div>
+
+    <section class="tab-panel active" data-panel="ctx">
+      <div class="card card-pad">
+        <div class="label" style="margin-bottom:8px">Patient context</div>
+        <div id="picker"></div>
+        <p class="tiny muted mt-s">HealthBot will see this patient's profile, latest vitals, trends, care plan and interventions.</p>
+        <hr class="divider">
+        <label class="switch"><input type="checkbox" id="use-kb" checked><span class="track"></span>Use knowledge base (RAG)</label>
+        <p class="tiny muted mt-s">Answers cite clinical guides and your uploaded documents as [1], [2]…</p>
+      </div>
+      <div class="card card-pad mt" id="sources-card"><div class="label" style="margin-bottom:8px">{{ icon('book', 15) }} Sources for last answer</div><div id="sources"><p class="tiny muted">Citations will appear here.</p></div></div>
+    </section>
+
+    <section class="tab-panel" data-panel="triage">
+      <div class="card card-pad">
+        <div class="label" style="margin-bottom:6px">{{ icon('siren', 15) }} Symptom triage</div>
+        <p class="tiny muted">Describe what you're seeing. AI rates urgency using the selected patient's record and clinical guides.</p>
+        <textarea class="textarea mt-s" id="symptoms" rows="4" placeholder="e.g. Since this morning she's breathless when walking, ankles more swollen, coughing at night"></textarea>
+        <button class="btn btn-primary w-full mt-s" id="triage-btn" {{ 'disabled' if not ai_enabled }}>{{ icon('siren', 16) }} Assess urgency</button>
+        <div id="triage-out" class="mt"></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="kb">
+      <div class="card card-pad">
+        <div class="row between"><div class="label">{{ icon('book', 15) }} Knowledge base</div><span class="badge plain" id="kb-status">…</span></div>
+        <label class="drop compact mt-s" id="kb-drop"><input type="file" id="kb-file" accept=".pdf,.txt,.md" hidden>
+          <span class="art">{{ icon('upload', 20) }}</span>
+          <span><span class="bold small" style="display:block">Upload a protocol or guide</span><span class="tiny muted">PDF, TXT or Markdown · up to 10 MB · drag &amp; drop</span></span></label>
+        <div class="input-group mt-s">{{ icon('search', 16) }}<input class="input" id="kb-q" placeholder="Test retrieval: e.g. low sugar treatment"></div>
+        <div id="kb-results"></div>
+        <div class="list mt-s" id="kb-docs"></div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/assistant.js?v={{ asset_v }}"></script>{% endblock %}

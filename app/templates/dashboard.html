@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block crumb %}Overview{% endblock %}
+{% block content %}
+<div class="stack fade-in">
+  <section class="hero">
+    <svg class="ecg" viewBox="0 0 1200 70" preserveAspectRatio="none"><path d="M0 40 H260 L285 40 L300 12 L318 62 L335 30 L350 40 H620 L640 40 L655 8 L672 66 L690 28 L705 40 H980 L1000 40 L1015 14 L1032 60 L1048 32 L1062 40 H1200"/></svg>
+    <div class="row between wrap" style="position:relative;z-index:1;align-items:flex-start">
+      <div>
+        <div class="small" style="opacity:.85" id="today"></div>
+        <h1 id="greet">Hello, {{ user.full_name.split(' ')[0] }}</h1>
+        <p>Here's how your patients are doing today. Readings are scored instantly and our models flag anything unusual.</p>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div><strong id="h-monitored">—</strong><span>patients monitored</span></div>
+      <div><strong id="h-week">—</strong><span>readings this week</span></div>
+      <div><strong id="h-score">—</strong><span>avg health score</span></div>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-white" href="/monitoring">{{ icon('activity', 17) }} Log vitals</a>
+      <a class="btn btn-glass" href="/patients?new=1">{{ icon('user-plus', 17) }} Add patient</a>
+      <a class="btn btn-glass" href="/assistant">{{ icon('sparkles', 17) }} Ask HealthBot</a>
+      <a class="btn btn-glass" href="/api/reports/summary.pdf" target="_blank">{{ icon('printer', 17) }} Summary PDF</a>
+    </div>
+  </section>
+
+  <div class="grid g-4" id="stats">
+    {% for tone, ic, key, label in [('teal','users','patients','Total patients'),('rose','siren','high_risk_patients','High-risk patients'),('amber','zap','open_interventions','Open interventions'),('indigo','brain','anomalies','ML anomalies')] %}
+    <div class="card stat hover tone-{{ tone }}">
+      <div class="top"><span class="bubble">{{ icon(ic, 21) }}</span><span class="hint" data-hint="{{ key }}"></span></div>
+      <div><div class="value" data-stat="{{ key }}">—</div><div class="label">{{ label }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="grid g-main">
+    <div class="card glow">
+      <div class="card-head"><h3>{{ icon('sparkles', 18) }} AI daily briefing</h3>
+        <button class="btn btn-ghost btn-sm" id="brief-refresh" {{ 'disabled' if not ai_enabled }}>{{ icon('refresh', 15) }} Regenerate</button></div>
+      <div class="card-body"><div class="md" id="briefing">{{ '' }}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('target', 18) }} Risk distribution</h3><span class="sub">all readings</span></div>
+      <div class="card-body"><div class="chart-box sm"><canvas id="c-dist"></canvas></div><div class="legend mt-s" id="dist-legend" style="justify-content:center"></div></div>
+    </div>
+  </div>
+
+  <div class="grid g-main">
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('activity', 18) }} Risk trend</h3><span class="sub">daily average &amp; peak risk score</span></div>
+      <div class="card-body"><div class="chart-box" id="trend-box"><canvas id="c-trend"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('bell', 18) }} Needs attention</h3><a class="small" href="/patients?sort=risk">View all</a></div>
+      <div class="card-body"><div class="list" id="attention">{{ '' }}</div></div>
+    </div>
+  </div>
+
+  <div class="grid g-2">
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('history', 18) }} Recent readings</h3><a class="small" href="/monitoring">Log new</a></div>
+      <div class="card-body"><div class="list" id="recent"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('zap', 18) }} Interventions</h3><a class="small" href="/analytics#interventions">Manage</a></div>
+      <div class="card-body"><div class="list" id="interventions"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('bar-chart', 18) }} Patient health scores</h3><span class="sub">lowest first · higher is healthier</span></div>
+    <div class="card-body"><div class="chart-box" id="cmp-box"><canvas id="c-cmp"></canvas></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/dashboard.js?v={{ asset_v }}"></script>{% endblock %}
