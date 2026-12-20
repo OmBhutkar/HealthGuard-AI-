@@ -48,6 +48,35 @@
     $("#log").insertAdjacentHTML("beforeend", bubble("bot", `<span class="typing"><i></i><i></i><i></i></span>`));
     const out = $("#log .msg:last-child .md"), wrap = $("#log .msg:last-child .bubble"); scrollDown();
     let answer = "", sources = [];
+    // Smooth typewriter: network chunks arrive in bursts, so buffer them and reveal at a steady,
+    // frame-synced pace that speeds up only when a backlog builds (never falls far behind).
+    let shown = 0, carry = 0, raf = 0, streamDone = false, drained = null;
+    const drainP = new Promise((r) => (drained = r));
+    const nearBottom = () => { const l = $("#log"); return l.scrollHeight - l.scrollTop - l.clientHeight < 120; };
+    const partial = (t) => {
+      const nl = t.lastIndexOf("\n"), last = t.slice(nl + 1);
+      if (last.trimStart().startsWith("|")) t = t.slice(0, nl + 1);   // show table rows only once complete
+      if ((t.match(/\*\*/g) || []).length % 2) t += "**";             // close bold that is still being typed
+      return t;
+    };
+    const tick = () => {
+      const backlog = answer.length - shown;
+      if (backlog > 0) {
+        carry += Math.min(60, Math.max(1.2, backlog / 18)); // chars per frame (~72/s base)
+        const n = Math.floor(carry); carry -= n;
+        if (n > 0) {
+          let next = Math.min(answer.length, shown + n);
+          const sp = answer.indexOf(" ", next); // finish the current word if it's close
+          if (sp > 0 && sp - next < 6) next = sp;
+          shown = next;
+          const stick = nearBottom();
+          out.innerHTML = md(partial(answer.slice(0, shown))); out.classList.add("caret");
+          if (stick) scrollDown();
+        }
+      }
+      if (streamDone && shown >= answer.length) { raf = 0; drained(); return; }
+      raf = requestAnimationFrame(tick);
+    };
     try {
       const res = await api("/api/assistant/chat", { method: "POST", raw: true, body: { message: text, history: history.map(({ role, content }) => ({ role, content })), patient_id: picker.value, use_knowledge: $("#use-kb").checked } });
       const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
@@ -58,14 +87,17 @@
           const line = buf.slice(0, i); buf = buf.slice(i + 1); if (!line.trim()) continue;
           const ev = JSON.parse(line);
           if (ev.type === "meta") { sources = ev.sources || []; }
-          else if (ev.type === "delta") { answer += ev.text; out.innerHTML = md(answer); out.classList.add("caret"); scrollDown(); }
+          else if (ev.type === "delta") { answer += ev.text; if (!raf) raf = requestAnimationFrame(tick); }
         }
       }
-      out.classList.remove("caret");
+      streamDone = true;
+      if (raf) await drainP;
+      out.innerHTML = md(answer); out.classList.remove("caret");
       wrap.insertAdjacentHTML("beforeend", srcTags(sources) + `<div class="tools"><button class="btn btn-ghost btn-sm" data-copy>${icon("copy", 14)} Copy</button><button class="btn btn-ghost btn-sm" data-speak>${icon("volume", 14)} Read aloud</button></div>`);
       history.push({ role: "user", content: text }, { role: "assistant", content: answer, sources }); save();
       showSources(sources); followups(text, answer, wrap);
     } catch (e) {
+      if (raf) cancelAnimationFrame(raf); raf = 0; out.classList.remove("caret");
       out.innerHTML = `<div class="alert alert-mod">${icon("alert-triangle", 16)}<div>${esc(e.message)}</div></div>`;
     } finally { sending = false; $("#send").classList.remove("loading"); $("#input").focus(); }
   }
