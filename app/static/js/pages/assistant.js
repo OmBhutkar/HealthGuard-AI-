@@ -48,29 +48,33 @@
     $("#log").insertAdjacentHTML("beforeend", bubble("bot", `<span class="typing"><i></i><i></i><i></i></span>`));
     const out = $("#log .msg:last-child .md"), wrap = $("#log .msg:last-child .bubble"); scrollDown();
     let answer = "", sources = [];
-    // Smooth typewriter: network chunks arrive in bursts, so buffer them and reveal at a steady,
-    // frame-synced pace that speeds up only when a backlog builds (never falls far behind).
-    let shown = 0, carry = 0, raf = 0, streamDone = false, drained = null;
+    // Smooth typewriter. Groq delivers the whole answer in ~1s, so pace the reveal by wall-clock
+    // time at a constant speed (never slowing down): ~70 chars/s, faster for long answers so
+    // nothing takes more than ~6s to type out.
+    let shown = 0, raf = 0, streamDone = false, drained = null, last = 0, rate = 70;
     const drainP = new Promise((r) => (drained = r));
-    const nearBottom = () => { const l = $("#log"); return l.scrollHeight - l.scrollTop - l.clientHeight < 120; };
+    const nearBottom = () => { const l = $("#log"); return l.scrollHeight - l.scrollTop - l.clientHeight < 140; };
     const partial = (t) => {
-      const nl = t.lastIndexOf("\n"), last = t.slice(nl + 1);
-      if (last.trimStart().startsWith("|")) t = t.slice(0, nl + 1);   // show table rows only once complete
-      if ((t.match(/\*\*/g) || []).length % 2) t += "**";             // close bold that is still being typed
+      const lines = t.split("\n");
+      const isRow = (x) => (x || "").trimStart().startsWith("|");
+      if (isRow(lines[lines.length - 1])) lines.pop();                    // row still being typed
+      let k = lines.length;                                                  // trailing table block
+      while (k > 0 && isRow(lines[k - 1])) k--;
+      if (k < lines.length && lines.length - k < 3) lines.length = k;        // hide until header+sep+1 row
+      t = lines.join("\n").replace(/(^|\n)#{1,6}\s*$/, "$1");               // lone "#" of an unfinished heading
+      if ((t.match(/\*\*/g) || []).length % 2) t += "**";                  // bold still being typed
       return t;
     };
-    const tick = () => {
-      const backlog = answer.length - shown;
-      if (backlog > 0) {
-        carry += Math.min(60, Math.max(1.2, backlog / 18)); // chars per frame (~72/s base)
-        const n = Math.floor(carry); carry -= n;
-        if (n > 0) {
-          let next = Math.min(answer.length, shown + n);
-          const sp = answer.indexOf(" ", next); // finish the current word if it's close
-          if (sp > 0 && sp - next < 6) next = sp;
-          shown = next;
+    let lastHtml = "";
+    const tick = (now) => {
+      const dt = last ? Math.min(64, now - last) : 16; last = now;
+      rate = Math.max(rate, answer.length / 6);                            // only ever speeds up
+      if (shown < answer.length) {
+        shown = Math.min(answer.length, shown + (rate * dt) / 1000);
+        const html = md(partial(answer.slice(0, Math.floor(shown))));
+        if (html !== lastHtml) {
           const stick = nearBottom();
-          out.innerHTML = md(partial(answer.slice(0, shown))); out.classList.add("caret");
+          out.innerHTML = html; lastHtml = html; out.classList.add("caret");
           if (stick) scrollDown();
         }
       }
